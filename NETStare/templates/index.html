@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>NETStare</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  </head>
+
+  <body>
+    <header>
+      <img class="logo" src="{{ url_for('static', filename='netstare.jpg') }}" alt="Logo">
+      <h1 class="neon-title">NETStare</h1>
+    </header>
+
+    <div class="tabs">
+      <div id="btn_whoami_tab" class="tab-btn" onclick="openTab('whoami_tab')">WHOAMI</div>
+      <div id="btn_dns_tab" class="tab-btn" onclick="openTab('dns_tab')">DNS Lookup</div>
+      <div id="btn_ping_tab" class="tab-btn" onclick="openTab('ping_tab')">Ping</div>
+      <div id="btn_net_tab" class="tab-btn" onclick="openTab('net_tab')">Network Scanner</div>
+      <div id="btn_port_tab" class="tab-btn" onclick="openTab('port_tab')">Port Scanner</div>
+      <div id="btn_wifi_tab" class="tab-btn" onclick="openTab('wifi_tab')">WiFi Scanner</div>
+    </div>
+
+    <!-- TAB: WHOAMI -->
+    <div id="whoami_tab" class="tab-content">
+      <div class="card">
+        <h3>Who Am I</h3>
+        <form method="get" action="{{ url_for('whoami') }}">
+          <button type="submit">Show</button>
+        </form>
+      </div>
+
+      {% if active_tab == "whoami_tab" %}
+      {% if result %}
+      <div class="card"><pre>{{ result }}</pre></div>
+      {% endif %}
+      {% endif %}
+    </div>
+
+    <!-- TAB: DNS LOOKUP -->
+    <div id="dns_tab" class="tab-content">
+      <div class="card">
+        <h3>DNS Lookup</h3>
+        <form method="post" action="{{ url_for('lookup') }}">
+          <input type="text" name="hostname" placeholder="google.com / 8.8.8.8" value="{{ hostname|default('') }}">
+          <button type="submit">Lookup</button>
+        </form>
+      </div>
+
+      {% if active_tab == "dns_tab" %}
+      {% if result %}
+      <div class="card"><pre>{{ result }}</pre></div>
+      {% endif %}
+      {% if ai_dns %}
+      <div class="card">
+          <h3>AI Description</h3>
+          <pre>{{ ai_dns }}</pre>
+      </div>
+      {% endif %}
+      {% if errors %}
+      <div class="card error">
+        <ul>{% for e in errors %}<li>{{ e }}</li>{% endfor %}</ul>
+      </div>
+      {% endif %}
+      {% endif %}
+    </div>
+
+    <!-- TAB: PING -->
+    <div id="ping_tab" class="tab-content">
+      <div class="card">
+        <h3>Ping</h3>
+        <form onsubmit="startPing(event)">
+          <input type="text" id="ping_target_rt" placeholder="Masukkan IP / Host" style="width:300px">
+          <button type="submit">Ping</button>
+        </form>
+        <table>
+          <thead><tr><th>#</th><th>IP</th><th>Time (ms)</th><th>TTL</th><th>Status</th></tr></thead>
+          <tbody id="ping_rt_body"></tbody>
+        </table>
+      </div>
+
+      {% if active_tab == "ping_tab" %}
+      <div class="card">
+        <h3>Hasil Ping</h3>
+        <table>
+          <tr><th>#</th><th>IP</th><th>Time</th><th>TTL</th><th>Status</th></tr>
+          {% for r in ping_table %}
+          <tr>
+            <td>{{ r.seq }}</td><td>{{ r.ip }}</td><td>{{ r.time }}</td><td>{{ r.ttl }}</td><td>{{ r.status }}</td>
+          </tr>
+          {% endfor %}
+        </table>
+      </div>
+      {% endif %}
+    </div>
+
+    <!-- TAB: NETWORK SCANNER -->
+    <div id="net_tab" class="tab-content">
+      <div class="card">
+        <h3>Network Scanner</h3>
+        <form method="post" action="{{ url_for('scan_network') }}">
+          <input type="text" name="network_input" placeholder="192.168.1.0/24 atau 192.168.1.10-192.168.1.50" value="{{ network_input|default('') }}">
+          <button type="submit">Scan</button>
+        </form>
+      </div>
+
+      {% if active_tab == "net_tab" %}
+      {% if scan_table %}
+      <div class="card">
+        <h3>Hasil Scan Jaringan</h3>
+        <table>
+          <tr><th>IP</th><th>MAC</th><th>Time</th><th>Status</th></tr>
+          {% for r in scan_table %}
+          <tr>
+            <td>{{ r.ip }}</td><td>{{ r.mac }}</td><td>{{ r.time }}</td><td>{{ r.status }}</td>
+          </tr>
+          {% endfor %}
+        </table>
+      </div>
+      {% endif %}
+      {% endif %}
+    </div>
+
+    <!-- TAB: PORT SCANNER -->
+    <div id="port_tab" class="tab-content">
+      <div class="card">
+        <h3>Port Scanner</h3>
+        <form method="post" action="{{ url_for('portscan') }}">
+          <input type="text" name="target_host" placeholder="192.168.1.10" value="{{ target_host|default('') }}">
+          <input type="text" name="user_ports" placeholder="Opsional: 21,22,80,443" value="{{ user_ports|default('') }}">
+          <button type="submit">Scan</button>
+        </form>
+      </div>
+
+      {% if active_tab == "port_tab" %}
+      {% if port_table %}
+      <div class="card">
+        <h3>Hasil Port Scan</h3>
+        <table>
+          <tr><th>Port</th><th>State</th><th>Service</th></tr>
+          {% for r in port_table %}
+          <tr><td>{{ r.port }}</td><td>{{ r.state }}</td><td>{{ r.service }}</td></tr>
+          {% endfor %}
+        </table>
+      </div>
+      {% endif %}
+      {% endif %}
+      {% if ai_report %}
+      <div class="card">
+          <h3>AI Security Analysis</h3>
+          <pre>{{ ai_report }}</pre>
+      </div>
+      {% endif %}
+
+    </div>
+
+    <!-- TAB: WIFI SCANNER -->
+    <div id="wifi_tab" class="tab-content">
+      <div class="card">
+        <h3>Wireless Scanner</h3>
+        <button onclick="toggleScan()">Scan / Stop</button>
+
+        <table id="wifi_table">
+          <thead>
+            <tr>
+              <th>SSID</th><th>Signal</th><th>BSSID</th><th>Vendor</th><th>Channel</th><th>Band</th><th>Security</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+
+  <script>
+    window.active_tab_value = "{{ active_tab|default('whoami_tab') }}";
+  </script>
+  <script src="{{ url_for('static', filename='script.js') }}"></script>
+  </body>
+  </html>
+
